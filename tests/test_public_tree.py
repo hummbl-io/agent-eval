@@ -94,12 +94,49 @@ class PublicationTests(unittest.TestCase):
             self.stage(name, b"synthetic")
         self.assertIn(f"{len(names)} local-only path", self.check(1))
 
+    def test_ignored_directory_components(self):
+        names = (
+            ".env.local/private-name.txt",
+            "nested/.env/private-name.txt",
+            "credentials.json/private-name.txt",
+            "nested/config.pem/private-name.txt",
+            "nested/session.log/private-name.txt",
+        )
+        for name in names:
+            self.git("check-ignore", "-q", "--", name)
+            self.stage(name, b"synthetic")
+        self.assertIn(f"{len(names)} local-only path", self.check(1))
+
+    def make_sparse_index(self, content):
+        self.stage("visible/note", b"example")
+        self.stage("hidden/private-name", content)
+        self.git("write-tree")
+        self.git("sparse-checkout", "set", "--cone", "--sparse-index", "visible")
+        self.assertIn(b"hidden/", self.git("ls-files", "--sparse").splitlines())
+
+    def test_clean_sparse_index(self):
+        self.make_sparse_index(b"example")
+        self.check(0)
+
+    def test_sparse_index_checks_hidden_contents(self):
+        self.make_sparse_index(MARKER)
+        self.assertIn("possible credentials in 1 file", self.check(1))
+
     def test_binary_data_unusual_names_and_multiple_categories(self):
-        self.stage("private-name\nother.JSONL", b"\x00" + MARKER)
-        self.stage("private-name\tdata", MARKER + b"\n" + MARKER)
+        self.stage("private-name other.JSONL", b"\x00" + MARKER)
+        self.stage("private-name - data", MARKER + b"\n" + MARKER)
         output = self.check(1)
         self.assertIn("1 local-only path", output)
         self.assertIn("possible credentials in 2 file", output)
+
+    @unittest.skipIf(
+        os.name == "nt", "Windows excludes control characters in filenames"
+    )
+    def test_newline_and_tab_in_path(self):
+        self.stage("private-name\nother\tfile.jsonl", MARKER)
+        output = self.check(1)
+        self.assertIn("1 local-only path", output)
+        self.assertIn("possible credentials in 1 file", output)
 
     def test_symlink_entry_is_not_followed(self):
         self.stage("target", b"private-name")

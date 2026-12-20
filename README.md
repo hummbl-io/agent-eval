@@ -33,8 +33,9 @@ python3 -I -S -m unittest discover -s tests -v
 ```
 
 The first command inspects the full Git index, including unchanged tracked
-files and files added with `git add -f`. It leaves unstaged edits and untracked
-files alone. The tests use temporary repositories and synthetic examples.
+files, files outside a sparse checkout and files added with `git add -f`.
+It leaves unstaged edits and untracked files alone. The tests use temporary
+repositories and synthetic examples.
 
 | Exit | Meaning |
 | --- | --- |
@@ -43,8 +44,9 @@ files alone. The tests use temporary repositories and synthetic examples.
 | `2` | Inspection was incomplete. Check Git support, an empty index, unavailable objects, conflicts, symlinks or submodules. |
 
 The check flags local run directories, trace files and credential paths
-listed in [`.gitignore`](.gitignore). It also looks for common private key
-headers and selected token formats. Output omits file names and matching
+listed in [`.gitignore`](.gitignore). Path checks include parent directories,
+so a file inside `.env.local/` also triggers a finding. The check looks for
+common private key headers and selected token formats. Output omits file names and matching
 text. A clean result cannot establish that prompts, identifiers or free
 text are safe to publish. The check runs only when invoked.
 

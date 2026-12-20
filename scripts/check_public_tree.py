@@ -24,19 +24,30 @@ CREDENTIALS = (
 
 
 def local_path(path: bytes) -> bool:
-    *parents, name = path.lower().split(b"/")
-    return (
-        not LOCAL_DIRS.isdisjoint(parents)
-        or name in {b".env", b"credentials.json"}
-        or name.startswith(b".env.")
-        or name.endswith(LOCAL_SUFFIXES)
+    parts = path.lower().split(b"/")
+    # Only patterns ending in "/" are directory-only in .gitignore.
+    return not LOCAL_DIRS.isdisjoint(parts[:-1]) or any(
+        part in {b".env", b"credentials.json"}
+        or part.startswith(b".env.")
+        or part.endswith(LOCAL_SUFFIXES)
+        for part in parts
     )
 
 
 def git(*args: str) -> subprocess.CompletedProcess[bytes]:
     # Use staged objects only. Do not fetch missing blobs or relay Git diagnostics.
     return subprocess.run(
-        ["git", "--no-lazy-fetch", "--no-replace-objects", *args, "--", ":/"],
+        [
+            "git",
+            "--no-lazy-fetch",
+            "--no-replace-objects",
+            # Expansion is expected. Keep every other diagnostic fail-closed.
+            "-c",
+            "advice.sparseIndexExpanded=false",
+            *args,
+            "--",
+            ":/",
+        ],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         check=False,
