@@ -1,0 +1,24 @@
+# Local evaluation data and transcripts
+.agent-eval/
+runs/
+traces/
+transcripts/
+*.jsonl
+*.ndjson
+*.log
+*.har
+*.trace.json
+
+# Local configuration and credentials
+.env
+.env.*
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python tools
+.venv/
+__pycache__/
+*.py[cod]
